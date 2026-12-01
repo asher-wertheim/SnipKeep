@@ -47,40 +47,26 @@ jobs:
           -p:Version=${{ steps.version.outputs.display }}
           -p:FileVersion=${{ steps.version.outputs.numeric }}
 
-      - name: Install Inno Setup
-        run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
-            choco install innosetup -y --no-progress
-          }
-
-      - name: Build installer
-        run: >
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          /DAppVersion=${{ steps.version.outputs.display }}
-          /DAppNumericVersion=${{ steps.version.outputs.numeric }}
-          /DSourceDir=..\out\app
-          installer\SnipKeep.iss
+      # SnipKeep installs itself: the setup file is the app under another name.
+      - name: Make setup file
+        run: Copy-Item out/app/SnipKeep.exe out/SnipKeep-Setup.exe
 
       - name: Build portable zip
         run: |
-          $files = 'out/app/SnipKeep.exe', 'out/app/SnipKeep.exe.config', 'LICENSE'
+          $files = 'out/app/SnipKeep.exe', 'out/app/SnipKeep.exe.config', 'LICENSE', 'src/SnipKeep/Assets/Fonts/OFL.txt'
           Compress-Archive -Path $files -DestinationPath out/SnipKeep-portable.zip -Force
 
       - name: Check sizes
         run: |
           $exe = (Get-Item out/app/SnipKeep.exe).Length
-          $setup = (Get-Item out/SnipKeep-Setup.exe).Length
           $summary = @(
             "| File | Size | Budget |",
             "| --- | --- | --- |",
-            "| SnipKeep.exe | $([math]::Round($exe / 1KB)) KB | 300 KB |",
-            "| SnipKeep-Setup.exe | $([math]::Round($setup / 1KB)) KB | 2048 KB |"
+            "| SnipKeep.exe and SnipKeep-Setup.exe | $([math]::Round($exe / 1KB)) KB | 2048 KB |"
           )
           $summary | Out-File $env:GITHUB_STEP_SUMMARY -Append
           $summary | Write-Host
-          if ($exe -gt 300KB) { Write-Error "SnipKeep.exe is over the 300 KB budget" }
-          # Most of the installer is the Inno Setup program itself, so this is a warning, not a failure.
-          if ($setup -gt 2MB) { Write-Host "::warning::SnipKeep-Setup.exe is over the 2 MB budget" }
+          if ($exe -gt 2MB) { Write-Error "SnipKeep.exe is over the 2 MB budget" }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -107,4 +93,4 @@ jobs:
           files: |
             dist/SnipKeep-Setup.exe
             dist/SnipKeep-portable.zip
-          generate_release_notes: true
+          generate_release_notes: false

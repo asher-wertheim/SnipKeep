@@ -3,25 +3,44 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- WinForms is used only for the notification icon, the folder picker and the clipboard window. -->
     <UseWindowsForms>true</UseWindowsForms>
     <LangVersion>7.3</LangVersion>
     <RootNamespace>SnipKeep</RootNamespace>
     <AssemblyName>SnipKeep</AssemblyName>
-    <ApplicationIcon>SnipKeep.ico</ApplicationIcon>
+    <StartupObject>SnipKeep.Program</StartupObject>
+    <ApplicationIcon>Assets\SnipKeep.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.0</Version>
+    <Version>2.0.0</Version>
     <Product>SnipKeep</Product>
     <AssemblyTitle>SnipKeep</AssemblyTitle>
     <Description>SnipKeep</Description>
     <Company>Asher Wertheim</Company>
     <Copyright>Copyright (c) 2026 Asher Wertheim. All rights reserved.</Copyright>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <DebugType>none</DebugType>
   </PropertyGroup>
 
+  <!-- The pure logic lives in SnipKeep.Core. Compile it straight in, so the app stays a single exe. -->
   <ItemGroup>
-    <EmbeddedResource Include="SnipKeep.ico" LogicalName="SnipKeep.ico" />
+    <Compile Include="..\SnipKeep.Core\**\*.cs" Exclude="..\SnipKeep.Core\obj\**;..\SnipKeep.Core\bin\**" Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- App.xaml only holds resources. Program.Main starts the app. -->
+  <ItemGroup>
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <Resource Include="Assets\SnipKeep.ico" />
+    <EmbeddedResource Include="Assets\jokes.json" LogicalName="jokes.json" />
+    <EmbeddedResource Include="Assets\saved.wav" LogicalName="saved.wav" />
+    <EmbeddedResource Include="Assets\SnipKeep.ico" LogicalName="SnipKeep.ico" />
+    <!-- Setup writes this next to the installed exe as SnipKeep.exe.config. -->
+    <EmbeddedResource Include="App.config" LogicalName="app.config" />
   </ItemGroup>
 
   <ItemGroup>

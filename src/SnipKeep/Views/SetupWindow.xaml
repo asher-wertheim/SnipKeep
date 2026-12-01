@@ -1,0 +1,159 @@
+<v:SnipKeepWindow x:Class="SnipKeep.Views.SetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:SnipKeep.Views"
+        Title="SnipKeep Setup" Width="672" Style="{StaticResource Window.SnipKeep}"
+        WindowStartupLocation="CenterScreen">
+
+    <v:SnipKeepWindow.Resources>
+        <Style x:Key="Dot" TargetType="Border">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Margin" Value="4,0" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Line}" />
+        </Style>
+        <Style x:Key="Option" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Brush.Card}" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="16,12" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+        <Style x:Key="OptionIcon" TargetType="Border">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Background" Value="{DynamicResource Brush.BrandSoft}" />
+            <Setter Property="Margin" Value="0,0,14,0" />
+        </Style>
+    </v:SnipKeepWindow.Resources>
+
+    <StackPanel Margin="44,4,44,14">
+        <!-- Step dots -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,14">
+            <Border x:Name="Dot1" Style="{StaticResource Dot}" Background="{DynamicResource Brush.Brand}" />
+            <Border x:Name="Dot2" Style="{StaticResource Dot}" />
+            <Border x:Name="Dot3" Style="{StaticResource Dot}" />
+        </StackPanel>
+
+        <Grid MinHeight="360">
+            <!-- 1. Welcome and privacy -->
+            <StackPanel x:Name="Page1">
+                <v:Keepy x:Name="Mascot" HorizontalAlignment="Center" Width="110" Height="118" />
+                <TextBlock x:Name="WelcomeTitle" Style="{StaticResource Text.H1}" TextAlignment="Center" Margin="0,10,0,6" Text="Hi! I'm SnipKeep." />
+                <TextBlock x:Name="WelcomeText" Style="{StaticResource Text.Muted}" FontSize="16" TextAlignment="Center" Margin="0,0,0,20"
+                           Text="I save every Win+Shift+S screenshot to a folder for you. No clicks, no &quot;Save as&quot;, no lost snips. Ever." />
+                <Border Background="{DynamicResource Brush.BrandSoft}" CornerRadius="16" Padding="18,16">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Image Source="{StaticResource Image.Shield}" Width="32" Height="32" Margin="0,0,14,0" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Style="{StaticResource Text.Base}" FontSize="16" FontWeight="ExtraBold" Text="Your screenshots never leave this PC." />
+                            <TextBlock Style="{StaticResource Text.Muted}" FontSize="14" Margin="0,4,0,0"
+                                       Text="No internet. No accounts. No tracking. I don't even know your name, and I like it that way." />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- 2. A few choices -->
+            <StackPanel x:Name="Page2" Visibility="Collapsed">
+                <TextBlock Style="{StaticResource Text.H1}" TextAlignment="Center" Margin="0,8,0,6" Text="A few quick choices" />
+                <TextBlock Style="{StaticResource Text.Muted}" FontSize="16" TextAlignment="Center" Margin="0,0,0,20"
+                           Text="You can change all of these later. No pressure." />
+                <Border Style="{StaticResource Option}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource OptionIcon}"><TextBlock Text="&#x26A1;" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource Text.Base}" FontSize="16" FontWeight="ExtraBold" Text="Start with Windows" />
+                            <TextBlock Style="{StaticResource Text.Muted}" Text="So I'm ready the moment you are." />
+                        </StackPanel>
+                        <CheckBox x:Name="StartupToggle" Grid.Column="2" Style="{StaticResource Toggle}" IsChecked="True" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource Option}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource OptionIcon}"><TextBlock Text="&#x1F5A5;" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource Text.Base}" FontSize="16" FontWeight="ExtraBold" Text="Desktop icon" />
+                            <TextBlock Style="{StaticResource Text.Muted}" Text="For people who like a busy desktop. No judgment." />
+                        </StackPanel>
+                        <CheckBox x:Name="DesktopToggle" Grid.Column="2" Style="{StaticResource Toggle}" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource Option}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource OptionIcon}"><TextBlock Text="&#x1F4CD;" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource Text.Base}" FontSize="16" FontWeight="ExtraBold" Text="Tray icon" />
+                            <TextBlock Style="{StaticResource Text.Muted}" Text="A tiny icon by the clock for pause and quick actions." />
+                        </StackPanel>
+                        <CheckBox x:Name="TrayToggle" Grid.Column="2" Style="{StaticResource Toggle}" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- 3. Pick a folder -->
+            <StackPanel x:Name="Page3" Visibility="Collapsed">
+                <TextBlock Style="{StaticResource Text.H1}" TextAlignment="Center" Margin="0,8,0,6" Text="Where should your snips live?" />
+                <TextBlock Style="{StaticResource Text.Muted}" FontSize="16" TextAlignment="Center" Margin="0,0,0,20"
+                           Text="Pick a cozy folder. I'll put every screenshot there." />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="FolderBox" Style="{StaticResource Field}" IsReadOnly="True" />
+                    <Button Grid.Column="1" Style="{StaticResource Button.Soft}" Content="Change..." Margin="10,0,0,0" Click="Change_Click" />
+                </Grid>
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Image x:Name="CloudIcon" Source="{StaticResource Image.Shield}" Width="16" Height="16" Margin="0,1,8,0" VerticalAlignment="Top" />
+                    <TextBlock x:Name="CloudText" Grid.Column="1" Style="{StaticResource Text.Base}" FontSize="14" />
+                </Grid>
+                <Border Background="{DynamicResource Brush.WarnSoft}" CornerRadius="12" Padding="14,12" Margin="0,22,0,0">
+                    <TextBlock Style="{StaticResource Text.Base}" FontSize="13"
+                               Text="If you pick a OneDrive or Google Drive folder, I'll let you know, because your snips would leave this PC." />
+                </Border>
+            </StackPanel>
+
+            <!-- Done -->
+            <StackPanel x:Name="PageDone" Visibility="Collapsed" VerticalAlignment="Center">
+                <v:Keepy x:Name="DoneMascot" HorizontalAlignment="Center" Width="110" Height="118" />
+                <TextBlock Style="{StaticResource Text.H1}" TextAlignment="Center" Margin="0,10,0,6" Text="All set!" />
+                <TextBlock Style="{StaticResource Text.Muted}" FontSize="16" TextAlignment="Center"
+                           Text="Press Win+Shift+S and I'll catch your first snip." />
+            </StackPanel>
+        </Grid>
+
+        <!-- Buttons -->
+        <Grid Margin="0,18,0,10">
+            <Button x:Name="BackButton" Style="{StaticResource Button.Ghost}" HorizontalAlignment="Left" Content="Maybe later" Click="Back_Click" />
+            <Button x:Name="NextButton" Style="{StaticResource Button.Primary}" HorizontalAlignment="Right" Content="Let's go" IsDefault="True" Click="Next_Click" />
+        </Grid>
+
+        <TextBlock x:Name="VersionText" Style="{StaticResource Text.Small}" TextAlignment="Center" />
+        <TextBlock Style="{StaticResource Text.Small}" TextAlignment="Center" Text="© 2026 Asher Wertheim. All rights reserved." />
+    </StackPanel>
+</v:SnipKeepWindow>

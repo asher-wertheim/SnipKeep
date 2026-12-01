@@ -1,0 +1,42 @@
+<UserControl x:Class="SnipKeep.Views.Keepy"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="120" Height="128">
+    <!-- Keepy, the SnipKeep mascot: the app icon, come alive. It blinks now and then and waves when it says hi. -->
+    <Viewbox>
+        <Canvas Width="160" Height="170">
+            <Ellipse Canvas.Left="36" Canvas.Top="156" Width="88" Height="12" Fill="Black" Opacity="0.12" />
+
+            <Rectangle Canvas.Left="54" Canvas.Top="138" Width="16" Height="22" RadiusX="8" RadiusY="8" Fill="#0C8F68" />
+            <Rectangle Canvas.Left="90" Canvas.Top="138" Width="16" Height="22" RadiusX="8" RadiusY="8" Fill="#0C8F68" />
+
+            <!-- Arm, behind the body so it looks attached. -->
+            <Path x:Name="Arm" Data="M140,70 Q156,56 150,36" Stroke="#12B886" StrokeThickness="12" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                <Path.RenderTransform>
+                    <RotateTransform CenterX="140" CenterY="70" Angle="0" />
+                </Path.RenderTransform>
+            </Path>
+
+            <Rectangle Canvas.Left="20" Canvas.Top="20" Width="120" Height="124" RadiusX="32" RadiusY="32" Fill="#12B886" />
+            <Path Data="M38,52 V38 H52 M122,52 V38 H108 M38,112 V126 H52 M122,112 V126 H108" Stroke="White" StrokeThickness="7"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0.9" />
+
+            <Ellipse Canvas.Left="42" Canvas.Top="90" Width="12" Height="12" Fill="#FF8FA3" Opacity="0.55" />
+            <Ellipse Canvas.Left="106" Canvas.Top="90" Width="12" Height="12" Fill="#FF8FA3" Opacity="0.55" />
+
+            <Canvas x:Name="Eyes">
+                <Canvas.RenderTransform>
+                    <ScaleTransform CenterY="74" ScaleY="1" />
+                </Canvas.RenderTransform>
+                <Ellipse Canvas.Left="51" Canvas.Top="63" Width="22" Height="22" Fill="White" />
+                <Ellipse Canvas.Left="87" Canvas.Top="63" Width="22" Height="22" Fill="White" />
+                <Ellipse Canvas.Left="58.5" Canvas.Top="70.5" Width="11" Height="11" Fill="#1E2A26" />
+                <Ellipse Canvas.Left="94.5" Canvas.Top="70.5" Width="11" Height="11" Fill="#1E2A26" />
+                <Ellipse Canvas.Left="64" Canvas.Top="71" Width="4" Height="4" Fill="White" />
+                <Ellipse Canvas.Left="100" Canvas.Top="71" Width="4" Height="4" Fill="White" />
+            </Canvas>
+
+            <Path Data="M66,98 Q80,110 94,98" Stroke="#1E2A26" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+        </Canvas>
+    </Viewbox>
+</UserControl>

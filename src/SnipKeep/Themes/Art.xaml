@@ -1,0 +1,56 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- The SnipKeep logo: crop corners around a down arrow. -->
+    <DrawingImage x:Key="Image.Logo">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#12B886">
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="4,4,120,120" RadiusX="28" RadiusY="28" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M30,46 V30 H46 M98,46 V30 H82 M30,82 V98 H46 M98,82 V98 H82 M64,44 V80 M50,68 L64,82 L78,68">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="White" Thickness="8" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Shield with a check mark, for privacy and cloud messages. -->
+    <DrawingImage x:Key="Image.Shield">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#12B886" Geometry="M12,2 L20,5 V11 C20,16 16.5,20 12,22 C7.5,20 4,16 4,11 V5 Z" />
+                <GeometryDrawing Geometry="M8,12 L11,15 L16,9">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="White" Thickness="2.4" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- Warning triangle, for the cloud sync warning. -->
+    <DrawingImage x:Key="Image.Warning">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#FFB020" Geometry="M12,2.5 L22.5,20.5 H1.5 Z" />
+                <GeometryDrawing Geometry="M12,9 V14 M12,17.2 V17.3">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="White" Thickness="2.4" StartLineCap="Round" EndLineCap="Round" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <DrawingImage x:Key="Image.Folder">
+        <DrawingImage.Drawing>
+            <GeometryDrawing Brush="#12B886" Geometry="M3,6 A2,2 0 0 1 5,4 H9 L11,6 H19 A2,2 0 0 1 21,8 V17 A2,2 0 0 1 19,19 H5 A2,2 0 0 1 3,17 Z" />
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+</ResourceDictionary>

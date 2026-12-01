@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
-using System.Windows.Forms;
 
 namespace SnipKeep
 {
@@ -24,13 +23,26 @@ namespace SnipKeep
         {
             var background = args.Contains(BackgroundArg, StringComparer.OrdinalIgnoreCase);
             var quit = args.Contains(QuitArg, StringComparer.OrdinalIgnoreCase);
+            var afterInstall = args.Contains(Installer.AfterInstallArg, StringComparer.OrdinalIgnoreCase);
+
+            // SnipKeep-Setup.exe is this same app. Setup and uninstall run without the single-instance lock.
+            if (args.Contains(Installer.UninstallArg, StringComparer.OrdinalIgnoreCase))
+            {
+                if (args.Contains(Installer.QuietArg, StringComparer.OrdinalIgnoreCase))
+                {
+                    Installer.Uninstall(keepSettings: true);
+                    return 0;
+                }
+                return RunWindow(() => new Views.UninstallWindow());
+            }
+            if (Installer.IsSetupFile(SnipKeepApp.ExePath, args)) return RunWindow(() => new Views.SetupWindow());
 
             bool firstInstance;
             using (var mutex = new Mutex(true, MutexName, out firstInstance))
             {
                 if (!firstInstance)
                 {
-                    if (quit) QuitRunningCopy(mutex);
+                    if (quit) QuitRunningCopy();
                     else Signal(ShowEventName, allowForeground: true);
                     return 0;
                 }
@@ -40,9 +52,29 @@ namespace SnipKeep
                 using (var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName))
                 using (var quitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, QuitEventName))
                 {
-                    Application.EnableVisualStyles();
-                    Application.SetCompatibleTextRenderingDefault(false);
-                    Application.Run(new SnipKeepApp(background, showEvent, quitEvent));
+                    // WinForms pieces (tray menu, folder picker fallback) get the modern Windows look.
+                    System.Windows.Forms.Application.EnableVisualStyles();
+
+                    App app;
+                    SnipKeepApp snipKeep;
+                    try
+                    {
+                        app = new App();
+                        CrashReport.Install(app);
+                        snipKeep = new SnipKeepApp(app, background, afterInstall, showEvent, quitEvent);
+                    }
+                    catch (Exception ex)
+                    {
+                        // Startup runs before the message loop, so report it here.
+                        CrashReport.Write(ex, "Startup");
+                        System.Windows.MessageBox.Show(
+                            "Oops, I couldn't start.\n\n" + ex.GetType().Name + ": " + ex.Message +
+                            "\n\nDetails are saved in:\n" + CrashReport.LogPath,
+                            "SnipKeep", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                        return 1;
+                    }
+                    app.Run();
+                    GC.KeepAlive(snipKeep);
                 }
 
                 mutex.ReleaseMutex();
@@ -62,17 +94,47 @@ namespace SnipKeep
             }
         }
 
-        private static void QuitRunningCopy(Mutex mutex)
+        /// <summary>Asks a running SnipKeep to quit and waits until it has. Does nothing when none is running.</summary>
+        public static void QuitRunningCopy()
         {
-            Signal(QuitEventName, allowForeground: false);
+            Mutex mutex;
+            if (!Mutex.TryOpenExisting(MutexName, out mutex)) return;
+            using (mutex)
+            {
+                Signal(QuitEventName, allowForeground: false);
+                try
+                {
+                    // The running copy owns the mutex. Getting it means that copy has exited.
+                    if (mutex.WaitOne(TimeSpan.FromSeconds(10))) mutex.ReleaseMutex();
+                }
+                catch (AbandonedMutexException)
+                {
+                    // The other copy exited without releasing the mutex. That is fine here.
+                }
+            }
+        }
+
+        /// <summary>Runs a single window (setup or uninstall) and exits when it closes.</summary>
+        private static int RunWindow(Func<System.Windows.Window> create)
+        {
             try
             {
-                // The running copy owns the mutex. Getting it means that copy has exited.
-                if (mutex.WaitOne(TimeSpan.FromSeconds(10))) mutex.ReleaseMutex();
+                var app = new App();
+                CrashReport.Install(app);
+                Theming.Initialize(Themes.System);
+                var window = create();
+                window.Closed += (s, e) => app.Shutdown();
+                window.Show();
+                return app.Run();
             }
-            catch (AbandonedMutexException)
+            catch (Exception ex)
             {
-                // The other copy exited without releasing the mutex. That is fine here.
+                CrashReport.Write(ex, "Setup");
+                System.Windows.MessageBox.Show(
+                    "Oops, something went wrong.\n\n" + ex.GetType().Name + ": " + ex.Message +
+                    "\n\nDetails are saved in:\n" + CrashReport.LogPath,
+                    "SnipKeep", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                return 1;
             }
         }
 

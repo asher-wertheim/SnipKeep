@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Brush.Window" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.Card" Color="#F7F9F8" />
+    <SolidColorBrush x:Key="Brush.Field" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.Line" Color="#E3E8E6" />
+    <SolidColorBrush x:Key="Brush.Text" Color="#1E2A26" />
+    <SolidColorBrush x:Key="Brush.Muted" Color="#66756F" />
+    <SolidColorBrush x:Key="Brush.Brand" Color="#12B886" />
+    <SolidColorBrush x:Key="Brush.BrandDark" Color="#0C8F68" />
+    <SolidColorBrush x:Key="Brush.BrandSoft" Color="#E6F8F1" />
+    <SolidColorBrush x:Key="Brush.BrandText" Color="#0C8F68" />
+    <SolidColorBrush x:Key="Brush.Warn" Color="#FFB020" />
+    <SolidColorBrush x:Key="Brush.WarnSoft" Color="#FFF4DC" />
+    <SolidColorBrush x:Key="Brush.Danger" Color="#F0524A" />
+    <SolidColorBrush x:Key="Brush.Note" Color="#FFE58A" />
+    <SolidColorBrush x:Key="Brush.NoteEdge" Color="#E9C95A" />
+    <SolidColorBrush x:Key="Brush.NoteText" Color="#3B3313" />
+    <SolidColorBrush x:Key="Brush.SegBack" Color="#E3E8E6" />
+    <SolidColorBrush x:Key="Brush.SegOn" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.WindowEdge" Color="#14000000" />
+    <SolidColorBrush x:Key="Brush.DangerSoft" Color="#FDE3E1" />
+</ResourceDictionary>

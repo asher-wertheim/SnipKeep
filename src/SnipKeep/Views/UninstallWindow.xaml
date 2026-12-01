@@ -1,0 +1,42 @@
+<v:SnipKeepWindow x:Class="SnipKeep.Views.UninstallWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:SnipKeep.Views"
+        Title="Uninstall SnipKeep" Width="552" Style="{StaticResource Window.SnipKeep}"
+        WindowStartupLocation="CenterScreen">
+    <StackPanel Margin="40,4,40,14">
+        <v:Keepy x:Name="Mascot" HorizontalAlignment="Center" Width="96" Height="102" />
+
+        <StackPanel x:Name="AskPanel">
+            <TextBlock Style="{StaticResource Text.H1}" TextAlignment="Center" Margin="0,10,0,6" Text="Leaving so soon?" />
+            <TextBlock Style="{StaticResource Text.Muted}" FontSize="15" TextAlignment="Center" Margin="0,0,0,18"
+                       Text="I'll remove SnipKeep from this PC. Your screenshots stay right where they are." />
+            <Border Background="{DynamicResource Brush.Card}" CornerRadius="16" Padding="16,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Text.Base}" FontSize="15" FontWeight="ExtraBold" Text="Keep my settings" />
+                        <TextBlock Style="{StaticResource Text.Muted}" Text="Handy if you come back. They're tiny." />
+                    </StackPanel>
+                    <CheckBox x:Name="KeepToggle" Grid.Column="1" Style="{StaticResource Toggle}" IsChecked="True" />
+                </Grid>
+            </Border>
+            <Grid Margin="0,20,0,10">
+                <Button Style="{StaticResource Button.Ghost}" HorizontalAlignment="Left" Content="Keep SnipKeep" IsCancel="True" Click="Keep_Click" />
+                <Button Style="{StaticResource Button.Primary}" HorizontalAlignment="Right" Content="Uninstall" Click="Uninstall_Click" />
+            </Grid>
+        </StackPanel>
+
+        <StackPanel x:Name="DonePanel" Visibility="Collapsed">
+            <TextBlock Style="{StaticResource Text.H1}" TextAlignment="Center" Margin="0,10,0,6" Text="Bye for now!" />
+            <TextBlock x:Name="DoneText" Style="{StaticResource Text.Muted}" FontSize="15" TextAlignment="Center" Margin="0,0,0,18" />
+            <Button Style="{StaticResource Button.Primary}" HorizontalAlignment="Center" Content="Close" IsDefault="True" Click="Keep_Click" Margin="0,0,0,10" />
+        </StackPanel>
+
+        <TextBlock x:Name="VersionText" Style="{StaticResource Text.Small}" TextAlignment="Center" />
+        <TextBlock Style="{StaticResource Text.Small}" TextAlignment="Center" Text="© 2026 Asher Wertheim. All rights reserved." />
+    </StackPanel>
+</v:SnipKeepWindow>

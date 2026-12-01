@@ -1,80 +1,111 @@
 using System;
-using System.Diagnostics;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Forms;
-using FormsTimer = System.Windows.Forms.Timer;
+using System.Windows;
+using System.Windows.Threading;
+using SnipKeep.Views;
+using Forms = System.Windows.Forms;
 
 namespace SnipKeep
 {
     /// <summary>
-    /// The running app. Owns the clipboard watcher, the settings and the windows.
+    /// The running app. Owns the clipboard watcher, the settings, the jokes and the windows.
     /// Runs with no visible window until the user opens SnipKeep.
     /// </summary>
-    internal sealed class SnipKeepApp : ApplicationContext
+    internal sealed class SnipKeepApp
     {
-        // Snip & Sketch can update the clipboard more than once per snip. Wait briefly, then read it once.
+        // Snip tools can update the clipboard more than once per snip. Wait briefly, then read it once.
         private const int SettleDelayMs = 150;
         private const int MaxClipboardAttempts = 4;
 
+        private readonly Application _wpf;
         private readonly SettingsStore _store;
         private readonly Settings _settings;
-        private readonly SynchronizationContext _ui;
         private readonly ClipboardWatcher _watcher;
+        private readonly HotkeyListener _hotkey;
         private readonly ImageWriter _writer = new ImageWriter();
         private readonly Notifier _notifier;
-        private readonly FormsTimer _settle;
-        private readonly FormsTimer _resume;
+        private readonly DispatcherTimer _settle;
+        private readonly DispatcherTimer _resume;
         private readonly RegisteredWaitHandle _showWait;
         private readonly RegisteredWaitHandle _quitWait;
+        private readonly Icon _icon;
 
+        private JokeBank _jokes;
+        private TrayIcon _tray;
         private Task _saveQueue = Task.FromResult(0);
         private int _clipboardAttempts;
         private bool _ready;
         private bool _pausedUntilRestart;
-        private Form _window;
+        private Window _window;
 
         public event EventHandler StateChanged;
 
-        public SnipKeepApp(bool background, WaitHandle showSignal, WaitHandle quitSignal)
+        public SnipKeepApp(Application wpf, bool background, bool afterInstall, WaitHandle showSignal, WaitHandle quitSignal)
         {
-            _ui = new WindowsFormsSynchronizationContext();
-            SynchronizationContext.SetSynchronizationContext(_ui);
-
-            AppIcon = LoadIcon();
-            _notifier = new Notifier(AppIcon);
+            _wpf = wpf;
+            _icon = LoadIcon();
+            _notifier = new Notifier(_icon);
             _store = SettingsStore.ForCurrentUser();
             _ready = _store.Exists;
             _settings = _store.Load();
 
-            // Keep the startup entry pointing at this exe, for example after the portable exe was moved.
-            if (_ready) StartupRegistry.Apply(_settings.StartWithWindows, Application.ExecutablePath);
+            Theming.Initialize(_settings.Theme);
 
-            _settle = new FormsTimer { Interval = SettleDelayMs };
+            // Keep the startup entry pointing at this exe, for example after the portable exe was moved.
+            if (_ready) StartupRegistry.Apply(_settings.StartWithWindows, ExePath);
+
+            _settle = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(SettleDelayMs) };
             _settle.Tick += (s, e) => ReadClipboard();
 
-            _resume = new FormsTimer();
+            _resume = new DispatcherTimer();
             _resume.Tick += (s, e) => CheckPauseExpired();
             UpdateResumeTimer();
 
             _watcher = new ClipboardWatcher();
             _watcher.ClipboardChanged += (s, e) => OnClipboardChanged();
 
-            _showWait = ThreadPool.RegisterWaitForSingleObject(showSignal, (s, t) => _ui.Post(_ => ShowWindow(), null), null, Timeout.Infinite, false);
-            _quitWait = ThreadPool.RegisterWaitForSingleObject(quitSignal, (s, t) => _ui.Post(_ => Quit(), null), null, Timeout.Infinite, true);
+            _hotkey = new HotkeyListener();
+            _hotkey.Pressed += (s, e) => OpenLatest();
+            _hotkey.Register(_settings.LatestHotkey);
 
-            if (!_ready || !background) ShowWindow();
+            UpdateTray();
+
+            var dispatcher = _wpf.Dispatcher;
+            _showWait = ThreadPool.RegisterWaitForSingleObject(showSignal, (s, t) => dispatcher.BeginInvoke(new Action(ShowWindow)), null, Timeout.Infinite, false);
+            _quitWait = ThreadPool.RegisterWaitForSingleObject(quitSignal, (s, t) => dispatcher.BeginInvoke(new Action(Quit)), null, Timeout.Infinite, true);
+
+            if (afterInstall && _ready)
+            {
+                // Setup already asked everything. Say hi and stay out of the way.
+                _notifier.Show("SnipKeep is on!", "Press Win+Shift+S to try it.", Forms.ToolTipIcon.None, ShowWindow);
+            }
+            else if (!_ready || !background)
+            {
+                ShowWindow();
+            }
         }
-
-        public Icon AppIcon { get; private set; }
 
         public Settings Settings
         {
             get { return _settings; }
+        }
+
+        public bool IsQuitting { get; private set; }
+
+        public DateTime? LastSaved { get; private set; }
+
+        private string LastSavedPath { get; set; }
+
+        public static string ExePath
+        {
+            get { return Assembly.GetExecutingAssembly().Location; }
         }
 
         public static string Version
@@ -90,15 +121,19 @@ namespace SnipKeep
 
         public void ShowWindow()
         {
-            if (_window != null && !_window.IsDisposed)
+            if (IsQuitting) return;
+
+            if (_window != null)
             {
-                if (_window.WindowState == FormWindowState.Minimized) _window.WindowState = FormWindowState.Normal;
+                if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
                 _window.Activate();
                 return;
             }
 
-            _window = _ready ? (Form)new SettingsForm(this) : new WelcomeForm(this);
-            _window.FormClosed += (s, e) => _window = null;
+            if (_ready && !PinWindow.Check(null, _settings.PinHash, "Enter your PIN to open SnipKeep.")) return;
+
+            _window = _ready ? (Window)new SettingsWindow(this) : new WelcomeWindow(this);
+            _window.Closed += (s, e) => _window = null;
             _window.Show();
             _window.Activate();
         }
@@ -112,15 +147,15 @@ namespace SnipKeep
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
             {
-                return "SnipKeep could not use this folder. " + ex.Message;
+                return "I couldn't use that folder. " + ex.Message;
             }
 
             _settings.Folder = folder;
-            if (!SaveSettings()) return "SnipKeep could not save its settings.";
+            if (!SaveSettings()) return "I couldn't save my settings. Is your user folder read-only?";
 
             _ready = true;
-            StartupRegistry.Apply(_settings.StartWithWindows, Application.ExecutablePath);
-            _notifier.Show("SnipKeep is on", "Press Win+Shift+S to try it.", ToolTipIcon.None, null);
+            StartupRegistry.Apply(_settings.StartWithWindows, ExePath);
+            _notifier.Show("SnipKeep is on!", "Press Win+Shift+S to try it.", Forms.ToolTipIcon.None, null);
             return null;
         }
 
@@ -128,13 +163,21 @@ namespace SnipKeep
 
         public void Change(Action<Settings> change)
         {
-            var oldStartup = _settings.StartWithWindows;
+            var before = new
+            {
+                _settings.StartWithWindows,
+                _settings.Theme,
+                _settings.TrayIcon,
+                _settings.LatestHotkey,
+            };
+
             change(_settings);
             SaveSettings();
-            if (_settings.StartWithWindows != oldStartup)
-            {
-                StartupRegistry.Apply(_settings.StartWithWindows, Application.ExecutablePath);
-            }
+
+            if (_settings.StartWithWindows != before.StartWithWindows) StartupRegistry.Apply(_settings.StartWithWindows, ExePath);
+            if (_settings.Theme != before.Theme) Theming.Apply(_settings.Theme);
+            if (_settings.TrayIcon != before.TrayIcon) UpdateTray();
+            if (_settings.LatestHotkey != before.LatestHotkey) _hotkey.Register(_settings.LatestHotkey);
             OnStateChanged();
         }
 
@@ -147,8 +190,78 @@ namespace SnipKeep
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                _notifier.Show("SnipKeep could not save its settings", ex.Message, ToolTipIcon.Error, null);
+                _notifier.Show("I couldn't save your settings", ex.Message, Forms.ToolTipIcon.Error, null);
                 return false;
+            }
+        }
+
+        /// <summary>Name of the cloud service that syncs the folder, or null when it is a local folder.</summary>
+        public string CloudSyncName()
+        {
+            return CloudGuard.SyncedBy(_settings.Folder, CloudGuard.KnownSyncRoots());
+        }
+
+        private void UpdateTray()
+        {
+            if (_settings.TrayIcon && _tray == null) _tray = new TrayIcon(this, _icon);
+            if (!_settings.TrayIcon && _tray != null)
+            {
+                _tray.Dispose();
+                _tray = null;
+            }
+        }
+
+        public void ChangeFolderFromTray()
+        {
+            var picked = FolderPicker.Pick(_window, _settings.Folder);
+            if (picked != null) Change(s => s.Folder = picked);
+        }
+
+        // ---- Jokes ----
+
+        public JokePick NextJoke()
+        {
+            if (!_settings.Jokes) return null;
+            if (_jokes == null) _jokes = LoadJokes();
+            var pick = _jokes.Next();
+            SaveSeenJokes();
+            return pick;
+        }
+
+        private static string SeenJokesPath
+        {
+            get { return Path.Combine(SettingsStore.AppDataFolder, "jokes-seen.json"); }
+        }
+
+        private static JokeBank LoadJokes()
+        {
+            IList<Joke> jokes;
+            using (var stream = typeof(SnipKeepApp).Assembly.GetManifestResourceStream("jokes.json"))
+            {
+                jokes = stream == null ? new List<Joke>() : JokeBank.Parse(stream);
+            }
+
+            IList<string> seen = new List<string>();
+            try
+            {
+                if (File.Exists(SeenJokesPath)) seen = JokeBank.ParseSeen(File.ReadAllText(SeenJokesPath));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Runtime.Serialization.SerializationException)
+            {
+                // A damaged list only means some jokes may show again.
+            }
+            return new JokeBank(jokes, seen, new Random());
+        }
+
+        private void SaveSeenJokes()
+        {
+            try
+            {
+                AtomicFile.WriteAllText(SeenJokesPath, JokeBank.SerializeSeen(_jokes.SeenIds));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // Not worth bothering the user about.
             }
         }
 
@@ -178,47 +291,35 @@ namespace SnipKeep
 
         public void PauseFor(TimeSpan duration)
         {
-            _pausedUntilRestart = false;
-            Change(s =>
-            {
-                s.Paused = true;
-                s.PausedUntilTime = DateTime.Now + duration;
-            });
-            UpdateResumeTimer();
-        }
-
-        public void PauseUntilResumed()
-        {
-            _pausedUntilRestart = false;
-            Change(s =>
-            {
-                s.Paused = true;
-                s.PausedUntilTime = null;
-            });
-            UpdateResumeTimer();
+            SetPause(false, true, DateTime.Now + duration);
         }
 
         /// <summary>Pauses until SnipKeep restarts, for example after signing out or restarting Windows.</summary>
         public void PauseUntilRestart()
         {
-            _pausedUntilRestart = true;
-            Change(s =>
-            {
-                s.Paused = false;
-                s.PausedUntilTime = null;
-            });
-            UpdateResumeTimer();
+            SetPause(true, false, null);
+        }
+
+        public void PauseUntilResumed()
+        {
+            SetPause(false, true, null);
         }
 
         public void Resume()
         {
-            _pausedUntilRestart = false;
+            SetPause(false, false, null);
+        }
+
+        private void SetPause(bool untilRestart, bool paused, DateTime? until)
+        {
+            _pausedUntilRestart = untilRestart;
             Change(s =>
             {
-                s.Paused = false;
-                s.PausedUntilTime = null;
+                s.Paused = paused;
+                s.PausedUntilTime = until;
             });
             UpdateResumeTimer();
+            if (_tray != null) _tray.Refresh();
         }
 
         private void CheckPauseExpired()
@@ -234,7 +335,7 @@ namespace SnipKeep
             if (!until.HasValue) return;
 
             var ms = (until.Value - DateTime.Now).TotalMilliseconds;
-            _resume.Interval = (int)Math.Max(1000, Math.Min(ms + 500, int.MaxValue));
+            _resume.Interval = TimeSpan.FromMilliseconds(Math.Max(1000, Math.Min(ms + 500, int.MaxValue)));
             _resume.Start();
         }
 
@@ -265,28 +366,38 @@ namespace SnipKeep
             }
             if (image == null) return;
 
-            var folder = _settings.Folder;
-            var pattern = _settings.NamePattern;
-            var time = DateTime.Now;
-
+            var request = new SaveRequest
+            {
+                Folder = _settings.Folder,
+                NamePattern = _settings.NamePattern,
+                FileType = _settings.FileType,
+                MonthFolders = _settings.MonthFolders,
+                Time = DateTime.Now,
+            };
+            var dispatcher = _wpf.Dispatcher;
             _saveQueue = _saveQueue.ContinueWith(
                 _ =>
                 {
-                    var result = _writer.Save(image, folder, pattern, time);
-                    _ui.Post(r => OnSaved((SaveResult)r), result);
+                    var result = _writer.Save(image, request);
+                    dispatcher.BeginInvoke(new Action(() => OnSaved(result)));
                 },
                 TaskScheduler.Default);
         }
 
         private Image TryGetScreenshot()
         {
-            var data = Clipboard.GetDataObject();
+            // Read the owner first: it tells us who put this content on the clipboard.
+            var owner = ClipboardOwner.ProcessName();
+            var data = Forms.Clipboard.GetDataObject();
             if (data == null) return null;
 
             var formats = data.GetFormats(false);
-            if (!ScreenshotFilter.ShouldSave(formats, _settings.ScreenshotsOnly)) return null;
+            var source = CaptureRule.Classify(formats, owner);
+            var save = CaptureRule.ShouldSave(source, _settings.CaptureSource);
+            CaptureLog.Write(owner, formats, source, save);
+            if (!save) return null;
 
-            var image = data.GetDataPresent(DataFormats.Bitmap) ? data.GetData(DataFormats.Bitmap, true) as Image : null;
+            var image = data.GetDataPresent(Forms.DataFormats.Bitmap) ? data.GetData(Forms.DataFormats.Bitmap, true) as Image : null;
             if (image != null) return image;
 
             if (formats.Contains("PNG"))
@@ -308,72 +419,92 @@ namespace SnipKeep
         {
             if (result.Status == SaveStatus.Failed)
             {
-                _notifier.Show("SnipKeep could not save", "Click to choose another folder.", ToolTipIcon.Error, ShowWindow);
+                var missing = result.Error is DirectoryNotFoundException;
+                _notifier.Show(missing ? "Your folder vanished. Spooky." : "I couldn't save that snip",
+                    missing ? "Click to pick a new folder." : "Click to check your folder in settings.",
+                    Forms.ToolTipIcon.Error, ShowWindow);
                 return;
             }
+            if (result.Status != SaveStatus.Saved) return;
 
-            if (result.Status == SaveStatus.Saved && !_settings.FirstSaveShown)
+            LastSaved = DateTime.Now;
+            LastSavedPath = result.Path;
+            if (_settings.Sound) Sounds.PlaySaved();
+
+            var path = result.Path;
+            if (!_settings.FirstSaveShown)
             {
                 Change(s => s.FirstSaveShown = true);
-                var path = result.Path;
-                _notifier.Show("First screenshot saved", "Click to open the folder.", ToolTipIcon.None, () => RevealFile(path));
+                _notifier.Show("Your first snip is safe!", "Click to see where it lives.", Forms.ToolTipIcon.None, () => Shell.Reveal(path));
             }
+            else if (_settings.SavedPopup)
+            {
+                _notifier.Show("Saved!", Path.GetFileName(path), Forms.ToolTipIcon.None, () => Shell.Reveal(path));
+            }
+            OnStateChanged();
         }
 
         // ---- Shell ----
 
-        public void OpenFolder()
+        public void OpenFolder(Window owner)
         {
-            if (Directory.Exists(_settings.Folder)) StartShell("explorer.exe", Quote(_settings.Folder));
+            if (!PinWindow.Check(owner, _settings.PinHash, "Enter your PIN to open your snips.")) return;
+            if (Directory.Exists(_settings.Folder)) Shell.OpenFolder(_settings.Folder);
+            else _notifier.Show("Your folder vanished. Spooky.", "Click to pick a new folder.", Forms.ToolTipIcon.Warning, ShowWindow);
         }
 
-        private static void RevealFile(string path)
+        /// <summary>Opens the newest screenshot (the hotkey).</summary>
+        private void OpenLatest()
         {
-            if (File.Exists(path)) StartShell("explorer.exe", "/select," + Quote(path));
+            var path = LastSavedPath;
+            if (path == null || !File.Exists(path)) path = FindNewestScreenshot(_settings.Folder);
+            if (path == null)
+            {
+                _notifier.Show("No snips yet", "Press Win+Shift+S and I'll catch the first one.", Forms.ToolTipIcon.None, null);
+                return;
+            }
+            if (!PinWindow.Check(_window, _settings.PinHash, "Enter your PIN to open your snip.")) return;
+            Shell.Open(path);
         }
 
-        public static void OpenUrl(string url)
-        {
-            StartShell(url, null);
-        }
-
-        private static void StartShell(string file, string arguments)
+        private static string FindNewestScreenshot(string folder)
         {
             try
             {
-                Process.Start(new ProcessStartInfo(file, arguments ?? "") { UseShellExecute = true });
+                if (!Directory.Exists(folder)) return null;
+                return new DirectoryInfo(folder)
+                    .EnumerateFiles("*.*", SearchOption.AllDirectories)
+                    .Where(f => f.Extension.Equals(".png", StringComparison.OrdinalIgnoreCase) || f.Extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(f => f.LastWriteTimeUtc)
+                    .Select(f => f.FullName)
+                    .FirstOrDefault();
             }
-            catch (System.ComponentModel.Win32Exception)
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                // Nothing useful to do if Explorer or the browser cannot start.
+                return null;
             }
-        }
-
-        private static string Quote(string path)
-        {
-            return "\"" + path + "\"";
         }
 
         // ---- Lifetime ----
 
         public void Quit()
         {
-            ExitThread();
-        }
+            if (IsQuitting) return;
+            IsQuitting = true;
 
-        protected override void ExitThreadCore()
-        {
-            if (_window != null && !_window.IsDisposed) _window.Close();
+            if (_window != null) _window.Close();
             _showWait.Unregister(null);
             _quitWait.Unregister(null);
             _watcher.Dispose();
-            _settle.Dispose();
-            _resume.Dispose();
+            _hotkey.Dispose();
+            _settle.Stop();
+            _resume.Stop();
             _notifier.Dispose();
+            if (_tray != null) _tray.Dispose();
 
             // Let a save that is still running finish.
             _saveQueue.Wait(TimeSpan.FromSeconds(5));
-            base.ExitThreadCore();
+            _wpf.Shutdown();
         }
 
         private void OnStateChanged()

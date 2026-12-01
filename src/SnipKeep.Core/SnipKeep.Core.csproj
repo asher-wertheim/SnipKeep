@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Pure logic with no UI: name patterns, settings, the capture rule and the joke bank.
+    The app compiles these files straight into SnipKeep.exe, so it still ships as one file.
+    This project exists so the logic can be built and tested on its own, on any OS.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <RootNamespace>SnipKeep</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SnipKeep.Tests" />
+  </ItemGroup>
+
+</Project>
