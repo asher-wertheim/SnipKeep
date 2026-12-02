@@ -312,5 +312,7 @@ Every push builds and tests in GitHub Actions. A `v*` tag publishes a GitHub Rel
 
 ## Open questions
 
-- Use ™ after SnipKeep in the footer, or not.
-- SmartScreen: live with the warning, pay for code signing (about $10 a month), or add a Microsoft Store version.
+None right now. Closed on Dec 2, 2026:
+
+- **™ after the name:** skipped for now. It adds little legal value for a free portfolio app. Revisit if SnipKeep is ever sold.
+- **SmartScreen warning:** kept for now, with the "More info > Run anyway" note in the README. Code signing (about $10 a month) and a Microsoft Store version (free, but needs MSIX packaging, code changes and review for every update) were both considered and postponed.
