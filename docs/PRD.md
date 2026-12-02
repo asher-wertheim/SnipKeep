@@ -240,7 +240,7 @@ Missing keys get their defaults, and v1 files are upgraded on load. Seen jokes a
 | Measure | Budget |
 | --- | --- |
 | Snip to file on disk | under 1 s for a 4K screenshot |
-| Memory, idle | under 50 MB |
+| Memory, idle | under 50 MB (v2.0.0: 9.4 MB after 1 hour) |
 | CPU, idle | 0% |
 | Settings window opens | under 0.3 s |
 | Exe size (also the setup file) | under 2 MB (v2.0.0: 596 KB) |
@@ -281,11 +281,11 @@ Every push builds and tests in GitHub Actions. A `v*` tag publishes a GitHub Rel
 - [x] Cloud guard warns for a OneDrive folder
 - [x] "Saved!" pop-up and sound, both off by default
 
-**Uninstall and limits (not yet tested at release)**
+**Uninstall and limits** (tested Dec 2, 2026)
 
-- [ ] Uninstall from Settings > Apps: SnipKeep window, keep settings on or off, screenshots kept, folder removed
-- [ ] Restart Windows: SnipKeep starts, shows as "SnipKeep" in Task Manager > Startup
-- [ ] Idle memory under 50 MB after 1 hour
+- [x] Uninstall from Settings > Apps: SnipKeep window, keep settings on or off, screenshots kept, folder removed
+- [x] Restart Windows: SnipKeep starts, shows as "SnipKeep" in Task Manager > Startup
+- [x] Idle memory under 50 MB after 1 hour (measured 9.4 MB)
 
 ## Risks
 
